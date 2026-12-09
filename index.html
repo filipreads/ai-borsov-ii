@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Umělá inteligence od minula</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Space+Grotesk:wght@400;500;700&display=swap">
+<style>
+/* ===== TOKENS (tier 1 literály, tier 2 sémantika, tier 3 použití) ===== */
+:root{
+--raw-color-ice-50:#f7fafb;--raw-color-ice-100:#ebeef1;--raw-color-ice-200:#dfe5e9;--raw-color-steel-400:#b6c1c8;
+--raw-color-ink-950:#090a0b;--raw-color-ink-900:#0e0f14;--raw-color-ink-800:#1b1d24;--raw-color-ink-700:#2a2d36;
+--raw-color-ink-alpha-35:rgb(9 10 11 / .35);--raw-color-cyan-400:#02d2e3;--raw-color-cyan-alpha-25:rgb(2 210 227 / .25);
+--raw-color-white:#fff;--raw-color-white-alpha-10:rgb(255 255 255 / .1);--raw-color-white-alpha-20:rgb(255 255 255 / .2);
+--raw-color-white-alpha-40:rgb(255 255 255 / .4);--raw-color-ink-alpha-08:rgb(9 10 11 / .08);
+--background:var(--raw-color-ice-50);--foreground:var(--raw-color-ink-950);--foreground-muted:var(--raw-color-ink-alpha-35);
+--surface-dark:var(--raw-color-ink-900);--surface-dark-raised:var(--raw-color-ink-800);--surface-black:var(--raw-color-ink-950);
+--surface-soft:var(--raw-color-ice-200);--border-muted:var(--raw-color-ice-200);
+--foreground-on-dark:var(--raw-color-white);--foreground-on-dark-muted:var(--raw-color-steel-400);
+--foreground-on-dark-faint:var(--raw-color-white-alpha-40);--border-on-dark:var(--raw-color-ink-700);
+--accent:var(--raw-color-cyan-400);--accent-muted:var(--raw-color-cyan-alpha-25);
+--eyebrow:var(--accent);/* na světlém povrchu má azur nízký kontrast; přepni na var(--foreground) */
+--ease-entrance:cubic-bezier(.2,0,0,1);--ease-plate:cubic-bezier(.33,0,0,1);
+--duration-fast:150ms;--duration-normal:250ms;--duration-plate:700ms;
+--type-impact:clamp(64px,6.5cqw,140px);--type-quote:clamp(40px,4.2cqw,88px);--type-heading:clamp(32px,3cqw,64px);
+--type-lead:clamp(24px,1.9cqw,40px);--type-body:clamp(20px,1.5cqw,32px);--type-eyebrow:clamp(14px,1cqw,22px);
+--font-display:Oswald,Impact,sans-serif;--font-text:'Space Grotesk',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--background);color:var(--foreground);font:500 var(--type-body)/1.35 var(--font-text);-webkit-text-size-adjust:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#app{position:fixed;inset:0;height:100dvh;z-index:1;container-type:inline-size;touch-action:none;user-select:none;-webkit-user-select:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ===== SNÍMKY ===== */
+.slide{position:absolute;inset:0;visibility:hidden;display:grid;grid-template-columns:repeat(12,1fr);column-gap:32px;align-content:center;row-gap:1.6rem;
+padding:calc(env(safe-area-inset-top) + 6rem) calc(6cqw + env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 8rem) calc(6cqw + env(safe-area-inset-left))}
+.slide::after{content:"";position:absolute;inset:0;background:var(--surface-black);opacity:var(--sh,0);pointer-events:none}
+.slide>*{grid-column:1/12}
+h1,.q,.num{font-family:var(--font-display);font-weight:700;text-transform:uppercase}
+h1{font-size:var(--type-impact);line-height:.95}
+.q{font-size:var(--type-quote);line-height:.95}
+.lead{font-size:var(--type-lead);line-height:1.35}
+.rv{display:flex;flex-wrap:wrap;column-gap:.3em}.rv>span{display:inline-block;will-change:transform,opacity}
+.stub{font-size:var(--type-eyebrow);letter-spacing:.02em;text-transform:uppercase;color:var(--foreground)}
+.intro>.l{grid-column:1/8;grid-row:1;display:grid;gap:1.4rem;align-content:center}
+.intro>.r{grid-column:8/13;grid-row:1;display:grid;gap:1rem;align-content:center}
+.row4{grid-column:1/13!important;display:grid;grid-template-columns:repeat(4,1fr);gap:32px}
+.row4 .num{font-size:clamp(32px,3.6cqw,76px);line-height:.95}
+.poll{grid-column:1/13!important;display:grid;grid-template-columns:repeat(2,1fr);gap:1rem 32px}
+/* ===== BRACKET PANEL ===== */
+.br{position:relative;padding:1rem 1rem 1.375rem 1.1875rem}
+.br>svg{position:absolute;width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1}
+.c1{top:0;right:0}.c2{top:0;left:0;transform:scaleX(-1)}.c3{bottom:0;left:0;transform:scale(-1)}.c4{bottom:0;right:0;transform:scaleY(-1)}
+.eb{display:block;font:500 var(--type-eyebrow)/.9 var(--font-text);letter-spacing:.02em;text-transform:uppercase;color:var(--eyebrow);margin-bottom:.6rem}
+/* ===== SEŘÍZNUTÉ CTA ===== */
+.cta{position:relative;min-height:56px;min-width:13rem;padding:0 2rem;display:inline-flex;align-items:center;justify-content:center;gap:.8rem;
+color:var(--accent);text-transform:uppercase;line-height:.9;font-weight:700;transition:color var(--duration-normal) var(--ease-plate);pointer-events:auto;justify-self:start}
+.cta .fr{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cta .fr path{vector-effect:non-scaling-stroke}
+.cta .bd{fill:var(--surface-dark)}.cta .fl{fill:var(--accent);transform-box:fill-box;transform-origin:left;transform:scaleX(0);transition:transform var(--duration-normal) var(--ease-plate)}
+.cta .rg{fill:none;stroke:var(--accent);stroke-opacity:.25}.cta .bk{fill:none;stroke:var(--accent)}
+.cta .lb,.cta .ar{position:relative}.cta .ar{width:14px;height:11px;fill:none;stroke:currentColor;transition:transform var(--duration-fast)}
+.cta:hover,.cta:focus-visible{color:var(--surface-black)}.cta:hover .fl,.cta:focus-visible .fl{transform:scaleX(1)}.cta:hover .ar,.cta:focus-visible .ar{transform:translateX(.25rem)}
+/* ===== HUD ===== */
+.hud{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0}
+.hud.off{display:none}
+#hb,#hn{position:absolute;top:calc(env(safe-area-inset-top) + 1.3rem);font:500 var(--type-eyebrow)/.9 var(--font-text);letter-spacing:.02em;text-transform:uppercase}
+#hb{left:calc(3cqw + env(safe-area-inset-left))}
+#hn{right:calc(3cqw + 4.5rem + env(safe-area-inset-right));font:700 var(--type-lead)/.9 var(--font-display)}
+#bur{position:absolute;top:calc(env(safe-area-inset-top) + .6rem);right:calc(2cqw + env(safe-area-inset-right));width:56px;height:56px;pointer-events:auto;display:grid;place-content:center;gap:9px}
+#bur i{display:block;width:28px;height:1px;background:var(--foreground)}
+#tl{position:absolute;left:calc(3cqw + env(safe-area-inset-left));right:calc(3cqw + env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 1rem)}
+#tc{display:flex;justify-content:space-between;align-items:center;font:500 var(--type-eyebrow)/1 var(--font-text);letter-spacing:.02em;margin-bottom:.5rem}
+#dots{display:flex;gap:6px;align-items:center}#dots i{width:6px;height:6px;border:1px solid var(--foreground)}#dots i.on{width:18px;background:var(--foreground)}
+#bar{position:relative;display:flex;gap:3px}
+.sg{position:relative;font-size:var(--type-eyebrow);line-height:1;padding-bottom:.3rem;border-bottom:4px solid var(--border-muted);min-width:0}
+.sg b{font-weight:500;letter-spacing:.02em}
+#nit{position:absolute;left:0;bottom:0;height:2px;background:var(--foreground);width:0}
+#mk{position:absolute;bottom:-3px;left:0;width:10px;height:10px;margin-left:-5px;background:var(--foreground)}
+#nxt{position:absolute;right:calc(3cqw + env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 5.2rem);pointer-events:auto}
+/* ===== VEIL ===== */
+#veil{position:fixed;inset:0;z-index:50;background:var(--background);pointer-events:auto;container-type:inline-size}
+#vc{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:1.6rem}
+#bub{width:7.2rem;height:8.5rem}
+#vt{font-size:var(--type-lead);text-transform:uppercase;letter-spacing:.18em;text-align:center;opacity:0}
+#vm{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--border-muted)}#vf{height:100%;background:var(--foreground);transform-origin:left;transform:scaleX(0)}
+/* ===== PŘEHLED ===== */
+#ov{position:fixed;inset:0;z-index:40;background:var(--background);visibility:hidden;opacity:0;overflow:auto;padding:calc(env(safe-area-inset-top) + 5rem) 3rem 3rem;container-type:inline-size}
+#ov h2{font:700 var(--type-heading)/.95 var(--font-display);text-transform:uppercase;margin-bottom:1.5rem}
+#og{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:1rem}
+.oc{text-align:left;padding:1rem;border:1px solid var(--foreground);min-height:7rem;display:grid;gap:.5rem;align-content:start;background:var(--background)}
+.oc b{font:700 var(--type-lead)/.9 var(--font-display)}.oc span{font-size:var(--type-body);line-height:1.2}
+.oc.cur{background:var(--foreground);color:var(--background)}
+#cl{position:fixed;top:calc(env(safe-area-inset-top) + .6rem);right:1rem;z-index:41;width:56px;height:56px;font-size:2rem;line-height:1;display:none}
+#blk{position:fixed;inset:0;z-index:60;background:#000;display:none}
+@media (prefers-reduced-motion:reduce){.cta,.cta .fl,.cta .ar{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div id="app">
+  <div id="stage"></div>
+  <div class="hud" id="hud">
+    <div id="hb"></div><div id="hn"></div>
+    <button id="bur" aria-label="Přehled snímků" aria-expanded="false"><i></i><i></i></button>
+    <div id="tl"><div id="tc"><span id="cap"></span><span id="dots" aria-hidden="true"></span></div><div id="bar"><div id="nit"></div><div id="mk"></div></div></div>
+  </div>
+  <div id="nxtw"></div>
+</div>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="blk"></div>
+<div id="veil" role="status" aria-label="Načítání prezentace">
+  <div id="vc">
+    <svg id="bub" viewBox="0 0 72 85" aria-hidden="true"><defs><clipPath id="bc"><path d="M6 2H66a4 4 0 0 1 4 4V58a4 4 0 0 1-4 4H34L18 78V62H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4Z"/></clipPath></defs>
+      <g clip-path="url(#bc)"><rect width="72" height="85" style="fill:var(--foreground);opacity:.12"/><rect id="vl" width="72" height="85" style="fill:var(--foreground);transform-box:fill-box;transform-origin:top;transform:scaleY(0)"/></g></svg>
+    <div id="vt" class="lead">Umělá inteligence od minula</div>
+    <div id="vm"><div id="vf"></div></div>
+  </div>
+</div>
+<div id="ov" role="dialog" aria-modal="true" aria-label="Přehled snímků"><h2>Přehled snímků</h2><div id="og"></div></div>
+<button id="cl" aria-label="Zavřít přehled">×</button>
+
+<script>
+"use strict";
+/* ===== DATA: slides (Etapa 1 = úvod + 1–3 obsahově; ostatní jen titulky, obsah v dalších etapách) ===== */
+const BLOCKS={A:['Navazujeme, nezačínáme znovu',0,7],B:['Mluvit je někdy jednodušší než psát',7,20],C:['První vlastní výsledek',20,33],
+D:['Od rozpoznání obrázku k vysvětlení',33,43],P:['Přestávka',43,48],E:['Když se mi nechce číst celý dokument',48,60],
+F:['Když hlas a obraz klamou',60,76],G:['Kde končí pomoc a začíná moje odpovědnost',76,83],H:['Shrnutí a dotazy',83,90]};
+const slides=[
+{id:'intro',block:'A',m:[0,0],surface:'light',title:'Umělá inteligence od minula',notes:'Dostupnost funkcí se může mezi účty lišit.'},
+{id:1,block:'A',surface:'light',title:'Umělá inteligence od minula',fmt:'quote',onScreen:['Méně teorie. Více zkoušení. Rozhodování zůstává na nás.'],
+ notes:'ÚVOD PŘEDNÁŠEJÍCÍHO: V lednu jsme se seznámili s tím, co umělá inteligence je. Dnes si vyzkoušíme, jak se nám může hodit. A u každé ukázky si řekneme také to, kdy se zastavit a něco ověřit.'},
+{id:2,block:'A',surface:'light',title:'Co jste od minula vyzkoušeli?',fmt:'poll',poll:['ChatGPT nebo Gemini?','Google Lens?','NotebookLM?','Zatím nic — ale zajímá mě to?'],
+ notes:'Nechat zaznít nejvýše dvě krátké zkušenosti. Odpověď „nic" představit jako rovnocenný výchozí bod.'},
+{id:3,block:'A',surface:'light',title:'Čtyři možnosti, které dnes propojíme',fmt:'row4',onScreen:['Mluvit.','Ukázat.','Poslechnout.','Ověřit.'],
+ notes:'Stručně představit trasu přednášky. Názvy modelů ani technické parametry sem nezařazovat.'},
+{id:4,block:'B',title:'AI jako partner pro přípravu, ne jako rozhodčí'},{id:5,block:'B',title:'První odpověď je začátek'},
+{id:6,block:'B',title:'Přirozený hlas neznamená pravdivou odpověď'},{id:7,block:'C',title:'Vyberte si jeden úkol'},{id:8,block:'C',title:'Teď odpověď změňte'},
+{id:9,block:'D',title:'Minule Lens. Dnes se budeme doptávat.'},{id:10,block:'D',title:'Než něco vyfotím'},
+{id:'break',block:'P',surface:'black',title:'Přestávka — 5 minut'},
+{id:11,block:'E',title:'NotebookLM jako pokračování, ne opakování'},{id:12,block:'E',title:'Z textu do českého poslechu'},{id:13,block:'E',title:'Zní to dobře. Sedí to?'},
+{id:14,block:'F',surface:'dark',title:'„Potřebuji rychle poslat peníze"'},{id:15,block:'F',surface:'dark',title:'Nemusím odhalit trik. Musím ověřit situaci.'},
+{id:16,block:'F',surface:'dark',title:'„Známá osobnost doporučuje…"'},{id:17,block:'F',surface:'dark',title:'Ověření na vlastním telefonu'},
+{id:18,block:'G',title:'Co asistentovi dovolím?'},{id:19,block:'G',title:'Ani odpověď s odkazem není hotové ověření'},{id:20,block:'H',title:'Tři věty na doma'},
+{id:'end',block:'H',m:[90,90],title:'Děkuji. Dotazy?'}];
+slides.forEach(s=>{s.surface=s.surface||'light'});
+/* minuty snímků: rovnoměrně v rámci bloku (zadání uvádí jen časy bloků) */
+Object.keys(BLOCKS).forEach(b=>{const L=slides.filter(s=>s.block===b&&!s.m),[,a,e]=BLOCKS[b];L.forEach((s,k)=>{s.m=[Math.round(a+(e-a)*k/L.length),Math.round(a+(e-a)*(k+1)/L.length)]})});
+const NUM=s=>typeof s.id==='number'?s.id:0;
+const $=q=>document.querySelector(q),pad=n=>String(n).padStart(2,'0');
+
+/* ===== SPRINGS + sdílený ticker ===== */
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SP={REVEAL:[90,26],SHEET:[190,26],ITEM:[170,24],FIGURE:[200,24],TYPE:[210,24],LABEL:[110,26],COPY:[150,24],VEIL:[70,24],CLEAR:[140,26],PWAIT:[10,30],PDONE:[170,26]};
+const tk={s:new Set(),r:0,l:0,add(f){this.s.add(f);if(!this.r){this.l=performance.now();this.r=requestAnimationFrame(tk.t)}},del(f){this.s.delete(f)}};
+tk.t=n=>{const dt=Math.min(n-tk.l,64);tk.l=n;[...tk.s].forEach(f=>f(dt,n));tk.r=tk.s.size?requestAnimationFrame(tk.t):0};
+function sp(cfg,x,on,done){let v=0,T=x,w=0,run=0;
+ const f=dt=>{if(w>0){w-=dt;if(w>0)return;dt=-w;w=0}
+  for(let i=0,n=Math.round(dt);i<n;i++){v+=(-cfg[0]*(x-T)-cfg[1]*v)/1000;x+=v/1000}
+  if(Math.abs(v)<.01&&Math.abs(T-x)<.01){x=T;v=0;on(x);tk.del(f);run=0;done&&done();return}on(x)};
+ return{get x(){return x},go(t,d){T=t;w=d||0;if(RM){x=t;v=0;on(x);done&&done();return}if(!run){run=1;tk.add(f)}}}}
+
+/* ===== TEXT REVEAL (slova v inline-block spanech, čtečky dostanou skrytou kopii) ===== */
+function mkRv(el){const t=el.textContent;el.textContent='';const s=document.createElement('span');s.className='sr';s.textContent=t;
+ const w=document.createElement('span');w.className='rv';w.setAttribute('aria-hidden','true');
+ t.split(/\s+/).forEach(x=>{const u=document.createElement('span');u.textContent=x;if(!RM)u.style.opacity=0;w.append(u)});
+ el.append(s,w);el._u=[...w.children]}
+function enter(sl,d0){let base=d0;
+ sl.querySelectorAll('[data-r]').forEach(el=>{const q=el.dataset.r==='q',st=q?90:30;
+  el._u.forEach((u,i)=>sp(q?SP.TYPE:SP.COPY,0,p=>{u.style.opacity=Math.min(p,1);u.style.transform=`translateY(${(1-p)*.35}em)`}).go(1,base+i*st));
+  base+=el._u.length*st*.6+80});
+ sl.querySelectorAll('.it').forEach((el,i)=>sp(SP.ITEM,0,p=>{el.style.opacity=Math.min(p,1);el.style.transform=`translateY(${(1-p)*1.5}rem)`}).go(1,base+i*90))}
+
+/* ===== KOMPONENTY ===== */
+const CK='<svg viewBox="0 0 10.5 10.5" aria-hidden="true"><path d="M0 0.5H10V10.5"/></svg>';
+const br=(eb,inner,cls='')=>`<div class="br it ${cls}">${[1,2,3,4].map(n=>CK.replace('<svg','<svg class="c'+n+'"')).join('')}${eb?`<span class="eb">${eb}</span>`:''}${inner}</div>`;
+const CP='M220 42L212.932 50H0V0H220V42Z';
+const cta=(l,id)=>`<button class="cta it" id="${id}"><svg class="fr" viewBox="0 0 220 50" preserveAspectRatio="none" aria-hidden="true"><path class="bd" d="${CP}"/><path class="fl" d="${CP}"/><path class="rg" d="${CP}"/><path class="bk" d="M205 49.5H213L219.5 42V36 M212 0.5H219.5V7 M8 0.5H0.5V7 M7.5 49.5H0.5V42.5"/></svg><span class="lb">${l}</span><svg class="ar" viewBox="0 0 13.7071 10.7071" aria-hidden="true"><path d="M0 5.35355H13M8 10.3536L13 5.35355L8 0.353553"/></svg></button>`;
+
+/* ===== BUILD SNÍMKŮ ===== */
+const els=[];
+function build(s){const el=document.createElement('section');el.className='slide'+(s.id==='intro'?' intro':'');el.setAttribute('aria-label',s.title);
+ let h='';
+ if(s.id==='intro'){
+  h=`<div class="l"><h1 data-r="t">${s.title}</h1><p class="lead" data-r="c">Co dnes vyzkoušet, co nám usnadní život a na co si dát pozor</p>
+  ${br('Navazující setkání','<p class="lead" style="font-size:var(--type-body)">Navazující setkání pro Boršov nad Vltavou · 10. prosince 2026 · Délka: 90 minut včetně přestávky a dotazů</p>')}
+  <p class="q" style="font-size:var(--type-heading)" data-r="q">„AI může navrhnout, vysvětlit a pomoci. Rozhodnutí ale zůstává na nás."</p>${cta('Začít','go')}</div>
+  <div class="r">${[['Mluvím s AI','nemusím všechno psát.'],['Ukážu jí obrázek','mohu se doptávat na obsah.'],['Nechám si vysvětlit podklady','ale zkontroluji originál.'],
+  ['Ověřuji, než jednám','ani hlas, video či sebejistá odpověď nejsou samy o sobě důkaz.']].map((a,i)=>br(i+1,`<p style="font-size:var(--type-body);line-height:1.25"><b>${a[0]}</b> — ${a[1]}</p>`)).join('')}</div>`}
+ else{
+  h=`<h1 data-r="t">${s.title}</h1>`;
+  if(s.fmt==='quote')h+=s.onScreen.map(t=>`<p class="q" data-r="q">${t}</p>`).join('');
+  else if(s.fmt==='poll')h+=`<div class="poll">${s.poll.map((t,i)=>br(i+1,`<span class="lead">${t}</span>`)).join('')}</div>`;
+  else if(s.fmt==='row4')h+=`<div class="row4">${s.onScreen.map((t,i)=>br(i+1,`<span class="num">${t}</span>`)).join('')}</div>`;
+  else h+=`<p class="stub">Obsah doplním v další etapě</p>`}
+ el.innerHTML=h;el.querySelectorAll('[data-r]').forEach(mkRv);
+ if(!RM)el.querySelectorAll('.it').forEach(i=>i.style.opacity=0);
+ return el}
+const stage=$('#stage');slides.forEach(s=>{const e=build(s);els.push(e);stage.append(e)});
+
+/* ===== HUD + časová osa ===== */
+const bar=$('#bar'),mk=$('#mk'),nit=$('#nit'),hud=$('#hud');
+Object.keys(BLOCKS).forEach(k=>{const [n,a,e]=BLOCKS[k],d=document.createElement('div');d.className='sg';d.style.flex=(e-a)+' 1 0';d.innerHTML=`<b>${k==='P'?'☕︎':k}</b>`;d.title=n;bar.append(d)});
+$('#dots').innerHTML='<i></i>'.repeat(20);
+const hudX=sp(SP.FIGURE,0,x=>{const w=bar.clientWidth,px=x/90*w;mk.style.left=px+'px';nit.style.width=px+'px'});
+const eyeText=s=>s.id==='intro'?'Úvod':s.id==='end'?'Závěr':s.block==='P'?'Přestávka':`Blok ${s.block} — ${BLOCKS[s.block][0]}`;
+function hudSet(s){const n=NUM(s);
+ $('#hb').textContent=eyeText(s);$('#hn').textContent=n?`${pad(n)} / 20`:'— / 20';
+ [...$('#dots').children].forEach((d,i)=>d.classList.toggle('on',i+1===n));
+ $('#cap').textContent=`Čas ${s.m[0]===s.m[1]?s.m[0]:s.m[0]+'–'+s.m[1]} min · ${s.block==='P'?'Přestávka':BLOCKS[s.block][0]}`;
+ hudX.go(s.m[0]);
+ $('#live').textContent=n?`Snímek ${n} z 20: ${s.title}`:s.title}
+addEventListener('resize',()=>hudX.go(slides[cur].m[0]));
+
+/* ===== NAVIGACE ===== */
+let cur=-1,lock=0,started=0;
+const st=JSON.parse(localStorage.getItem('borsov')||'{}');
+if(new URLSearchParams(location.search).get('reset')==='1'){localStorage.removeItem('borsov');delete st.i}
+const save=()=>localStorage.setItem('borsov',JSON.stringify({i:cur}));
+function go(n){if(!started||n<0||n>=slides.length||n===cur||lock)return;lock=1;setTimeout(()=>lock=0,350);
+ const o=els[cur],e=els[n],d=cur<0||n>cur?1:-1;
+ if(o){o.style.zIndex=1;o.style.visibility='visible';sp(SP.SHEET,0,p=>{o.style.transform=`scale(${1-.06*p})`;o.style.setProperty('--sh',.4*p)},()=>{o.style.visibility='hidden';o.style.transform='';o.style.setProperty('--sh',0)}).go(1)}
+ e.style.zIndex=2;e.style.visibility='visible';
+ sp(SP.REVEAL,0,p=>{e.style.opacity=Math.min(p,1);e.style.transform=`translateY(${(1-p)*3*d}rem)`}).go(1);
+ cur=n;enter(e,150);hudSet(slides[n]);save();
+ $('#nxtw').innerHTML=(n>0&&n<slides.length-1)?`<button class="cta" id="nxt" aria-label="Další snímek"><svg class="fr" viewBox="0 0 220 50" preserveAspectRatio="none" aria-hidden="true"><path class="bd" d="${CP}"/><path class="fl" d="${CP}"/><path class="rg" d="${CP}"/><path class="bk" d="M205 49.5H213L219.5 42V36 M212 0.5H219.5V7 M8 0.5H0.5V7 M7.5 49.5H0.5V42.5"/></svg><span class="lb">Další</span><svg class="ar" viewBox="0 0 13.7071 10.7071" aria-hidden="true"><path d="M0 5.35355H13M8 10.3536L13 5.35355L8 0.353553"/></svg></button>`:'';
+ const nb=$('#nxt');if(nb)nb.onclick=()=>go(cur+1)}
+const nx=d=>go(cur+d);
+stage.addEventListener('click',e=>{if(e.target.closest('#go'))nx(1)});
+addEventListener('keydown',e=>{const k=e.key;if(!started)return;
+ if(e.target.closest&&e.target.closest('button')&&(k===' '||k==='Enter'))return;
+ if(k==='ArrowRight'||k===' '||k==='PageDown'){e.preventDefault();nx(1)}
+ else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();nx(-1)}
+ else if(k==='Home')go(0);else if(k==='End')go(slides.length-1);
+ else if(k==='g'||k==='G')ovToggle();else if(k==='h'||k==='H')hud.classList.toggle('off');
+ else if(k==='f'||k==='F'){const d=document.documentElement;document.fullscreenElement?document.exitFullscreen():(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d)}
+ else if(k==='b'||k==='B'){const b=$('#blk');b.style.display=b.style.display==='block'?'none':'block'}
+ else if(k==='Escape'){ovClose();$('#blk').style.display='none'}});
+let x0=null;const app=$('#app');
+app.addEventListener('pointerdown',e=>{x0=e.clientX});
+app.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;
+ if(e.target.closest('button,a,input'))return;
+ if(Math.abs(dx)>50){nx(dx<0?1:-1);return}
+ const r=e.clientX/innerWidth;if(r>2/3)nx(1);else if(r<1/3)nx(-1)});
+addEventListener('wheel',e=>e.preventDefault(),{passive:false});
+
+/* ===== PŘEHLED (sheet přilepený na body) ===== */
+const ov=$('#ov'),cl=$('#cl');let ovOpen=0;
+$('#og').innerHTML=slides.map((s,i)=>`<button class="oc" data-i="${i}"><b>${NUM(s)?pad(NUM(s)):s.id==='intro'?'Úvod':s.id==='break'?'Přestávka':'Závěr'}</b><span>${s.title}</span></button>`).join('');
+const ovSp=sp(SP.SHEET,0,p=>{ov.style.opacity=Math.min(p,1);ov.style.transform=`translateY(${(1-p)*2}rem)`},()=>{if(!ovOpen)ov.style.visibility='hidden'});
+function ovToggle(){ovOpen?ovClose():ovShow()}
+function ovShow(){ovOpen=1;[...$('#og').children].forEach((b,i)=>b.classList.toggle('cur',i===cur));ov.style.visibility='visible';cl.style.display='block';$('#bur').setAttribute('aria-expanded','true');ovSp.go(1);$('#og').children[cur].focus()}
+function ovClose(){if(!ovOpen)return;ovOpen=0;cl.style.display='none';$('#bur').setAttribute('aria-expanded','false');ovSp.go(0);$('#bur').focus()}
+$('#bur').onclick=ovToggle;cl.onclick=ovClose;
+$('#og').onclick=e=>{const b=e.target.closest('.oc');if(!b)return;ovClose();lock=0;go(+b.dataset.i)};
+
+/* ===== POZADÍ: WebGL1 vrstevnice (analytické pole ze čtyř sinů) ===== */
+const bg=(()=>{const cv=$('#bg'),probe=document.createElement('span');probe.style.display='none';document.body.append(probe);
+ const col=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color.match(/[\d.]+/g).slice(0,3).map(Number)};
+ const C={light:{bg:col('--background'),ln:col('--surface-soft')},black:{bg:col('--surface-black'),ln:[0,1,2].map(i=>col('--surface-black')[i]*.9+25.5)}};
+ C.dark=C.black;let surf='light',gl=null,ext=null,U={},dpr=Math.min(devicePixelRatio||1,1.5),ok=0,last=0;
+ try{gl=cv.getContext('webgl');ext=gl&&gl.getExtension('OES_standard_derivatives')}catch(e){}
+ const rgb=c=>`rgb(${c.map(Math.round)})`;
+ function fallback(){const c=cv.getContext('2d');if(!c)return;gl=null;
+  const w=cv.width,h=cv.height,k=C[surf];c.fillStyle=rgb(k.bg);c.fillRect(0,0,w,h);c.strokeStyle=rgb(k.ln);c.lineWidth=2*dpr;
+  for(let j=0;j<14;j++){c.beginPath();for(let x=0;x<=w;x+=12){const y=h*(j/13)+Math.sin(x/w*7+j*.7)*h*.05+Math.sin(x/w*3-j)*h*.04;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}}
+ if(gl&&ext){
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return gl.getShaderParameter(o,gl.COMPILE_STATUS)?o:null};
+  const vs=sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
+  const fs=sh(gl.FRAGMENT_SHADER,`#extension GL_OES_standard_derivatives : enable
+precision highp float;uniform vec2 r;uniform float t;uniform vec3 bg,ln;
+float F(vec2 p,float t){return .5+.5*(.50*sin(p.x*1.00+t*.60)+.45*sin(p.y*.85-t*.45)+.35*sin((p.x+p.y)*.65+t*.35)+.25*sin((p.x-p.y)*.95-t*.55))/1.55;}
+void main(){vec2 n=gl_FragCoord.xy/r*2.-1.;vec2 p=vec2(n.x*r.x/r.y,n.y)*3.8;float T=t*1.66;vec2 q=p;
+q.x+=sin(p.y*.8+T*.7)*.37;q.y+=cos(p.x*.7-T*.6)*.37;
+float s=F(q,T)*2.5;float w=max(fwidth(s)*1.4,1e-5);float l=1.-smoothstep(0.,w,abs(fract(s)-.5));
+gl_FragColor=vec4(mix(bg,ln,l*.85),1.);}`);
+  const pr=gl.createProgram();if(vs&&fs){gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr)}
+  if(vs&&fs&&gl.getProgramParameter(pr,gl.LINK_STATUS)){gl.useProgram(pr);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+   ['r','t','bg','ln'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));ok=1}
+  else gl=null}
+ function draw(now){if(!gl)return;const k=C[surf];gl.viewport(0,0,cv.width,cv.height);gl.uniform2f(U.r,cv.width,cv.height);gl.uniform1f(U.t,now/1000);
+  gl.uniform3fv(U.bg,k.bg.map(v=>v/255));gl.uniform3fv(U.ln,k.ln.map(v=>v/255));gl.drawArrays(gl.TRIANGLES,0,3)}
+ function size(){cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);if(!ok)fallback();else draw(performance.now())}
+ addEventListener('resize',size);size();if(!ok)fallback();
+ const tick=(dt,now)=>{if(document.hidden||now-last<33)return;last=now;draw(now)};
+ if(ok&&!RM)tk.add(tick);
+ return{ready:true,set(s){surf=s;ok?draw(performance.now()):fallback()}}})();
+
+/* ===== VEIL: načítání a výstup ve třech krocích ===== */
+(function(){const veil=$('#veil'),vc=$('#vc'),vl=$('#vl'),vf=$('#vf'),vt=$('#vt');let fin=0;
+ const cfg=[...SP.PWAIT];
+ const prog=sp(cfg,0,x=>{vl.style.transform=`scaleY(${x})`;vf.style.transform=`scaleX(${x})`},()=>{if(prog.x>.99)exit()});
+ sp(SP.LABEL,0,p=>{vt.style.opacity=Math.min(p,1);vt.style.transform=`translateY(${(1-p)*.6}rem)`}).go(1,260);
+ prog.go(.7);
+ const fonts=Promise.race([Promise.all([document.fonts.load('700 1em Oswald'),document.fonts.load('500 1em "Space Grotesk"')]).then(()=>document.fonts.ready),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
+ fonts.then(()=>requestAnimationFrame(()=>{cfg[0]=SP.PDONE[0];cfg[1]=SP.PDONE[1];prog.go(1)}));
+ function exit(){if(fin)return;fin=1;
+  sp(SP.CLEAR,0,p=>{vc.style.opacity=1-p;vc.style.transform=`translateY(${-.75*p}rem)`}).go(1);
+  setTimeout(()=>{const o=sp(SP.VEIL,0,p=>{veil.style.opacity=1-p;if(1-p<.004)rm()});o.go(1);
+   setTimeout(()=>{started=1;hud.style.opacity=1;go(Math.min(Math.max(+st.i||0,0),slides.length-1));
+    sp(SP.LABEL,0,p=>hud.style.opacity=Math.min(p,1)).go(1)},240);setTimeout(rm,3000)},430)}
+ function rm(){if(veil.isConnected)veil.remove()}})();
+</script>
+</body>
+</html>
